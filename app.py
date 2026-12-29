@@ -14,6 +14,17 @@ h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;color:#12312f}
 </style>""", unsafe_allow_html=True)
 
 
+def secret(name):
+    try:
+        return str(st.secrets.get(name, "")).strip()
+    except FileNotFoundError:
+        return ""
+
+
+gemini_key = secret("GEMINI_API_KEY")
+tavily_key = secret("TAVILY_API_KEY")
+
+
 def reset():
     st.session_state.messages = []
     st.session_state.trip = {"itinerary": None, "markers": [], "used": []}
@@ -26,11 +37,7 @@ with st.sidebar:
     st.title("🧭 TravelMate AI")
     st.caption("Your intelligent travel planning agent")
     st.button("New chat", on_click=reset)
-    st.subheader("API configuration")
-    gemini_key = st.text_input("Gemini API key", type="password")
-    tavily_key = st.text_input("Tavily API key", type="password")
     model = st.selectbox("Gemini model", ["gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
-    st.caption("Keys are held only for this session and are not saved to disk.")
 
 trip = st.session_state.trip
 prompt = st.chat_input("Where would you like to go?")
@@ -52,7 +59,7 @@ for m in st.session_state.messages:
 
 if prompt:
     if not gemini_key:
-        st.warning("Enter your Gemini API key in the sidebar, then send your message again.")
+        st.error("GEMINI_API_KEY was not found in Streamlit secrets.")
     else:
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
@@ -66,7 +73,7 @@ if prompt:
             st.rerun()
         except Exception as e:
             st.session_state.messages.pop()
-            st.error(f"The request failed. Check your key, model and connection. Details: {str(e).replace(gemini_key, '***')}")
+            st.error(f"Request failed: {str(e).replace(gemini_key, '***')}")
 
 if trip["markers"]:
     st.subheader("Trip map")
