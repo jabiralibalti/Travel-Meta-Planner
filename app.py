@@ -109,17 +109,30 @@ if prompt:
 if trip["markers"]:
     st.subheader("🗺️ Trip map")
     points = [[lat, lon] for _, lat, lon in trip["markers"]]
-    fmap = folium.Map(tiles="CartoDB voyager")
+    fmap = folium.Map(location=points[0], zoom_start=12, tiles="OpenStreetMap")
     Fullscreen().add_to(fmap)
+
     if len(points) > 1:
-        folium.PolyLine(points, color="#0f6e66", weight=3, dash_array="8 8").add_to(fmap)
+        folium.PolyLine(points, color="#d9480f", weight=4, dash_array="8 8").add_to(fmap)
+
     for number, (name, lat, lon) in enumerate(trip["markers"], 1):
-        pin = (f'<div style="width:30px;height:30px;border-radius:50%;background:#e8a33d;color:#111;'
-               f'border:3px solid #fff;box-shadow:0 2px 8px #0006;font:700 13px/24px sans-serif;'
-               f'text-align:center">{number}</div>')
-        folium.Marker([lat, lon], tooltip=escape(name), popup=folium.Popup(f"<b>{escape(name)}</b>", max_width=220),
-                      icon=folium.DivIcon(html=pin, icon_size=(30, 30), icon_anchor=(15, 15))).add_to(fmap)
-    lats, lons = zip(*points)
-    fmap.fit_bounds([[min(lats) - .02, min(lons) - .02], [max(lats) + .02, max(lons) + .02]])
-    st_folium(fmap, height=440, use_container_width=True, returned_objects=[])
-    st.caption("Numbers show the visit order. Dashed lines are not road routes, and pin positions are approximate.")
+        label = f'<span style="font:700 14px sans-serif;color:#111">{number}. {escape(name)}</span>'
+        folium.Marker(
+            [lat, lon],
+            tooltip=folium.Tooltip(label, permanent=True, direction="right"),
+            popup=folium.Popup(label, max_width=250),
+            icon=folium.Icon(color="red", icon="info-sign"),
+        ).add_to(fmap)
+
+    if len(points) > 1:
+        lats, lons = zip(*points)
+        fmap.fit_bounds([[min(lats), min(lons)], [max(lats), max(lons)]], padding=(60, 60))
+
+    st_folium(fmap, height=520, use_container_width=True, returned_objects=[])
+
+    st.markdown("#### 📍 Places on this map")
+    for number, (name, lat, lon) in enumerate(trip["markers"], 1):
+        link = f"https://www.google.com/maps/search/?api=1&query={lat},{lon}"
+        st.markdown(f"**{number}. {name}** ([open in Google Maps]({link}))")
+
+    st.caption("Pin positions are approximate. Dashed lines are not road routes.")
